@@ -54,6 +54,57 @@ The dev server proxies `/api` to `http://127.0.0.1:8000`, so there is no CORS se
 and no configuration needed. For a build served from a different origin, set
 `VITE_API_URL` (see `.env.example`) and `CORS_ORIGINS` on the backend.
 
+## The front end
+
+React 19 and Tailwind 4, no component library, no animation library. The design is
+plain-spoken: warm paper, near-black ink, one accent, and nothing decorative that does
+not carry information.
+
+**One token layer.** Every colour, type step, radius, shadow and easing curve is declared
+once in `frontend/src/index.css` under `@theme`, so the utilities the components use
+(`bg-paper`, `text-ink-muted`, `shadow-raised`, `rounded-card`, `ease-out-strong`) are
+the design system rather than scattered values. The palette is warm paper (`#f5f2ed`),
+ink (`#191512`) and a single rust accent (`#a83f1c`).
+
+**The accent does one job.** It marks the action that commits something: Confirm
+booking. Everything else that matters is ink on paper, which keeps the screen calm and
+makes the accent mean something when it appears. Active navigation, category labels and
+small eyebrows use it at low volume.
+
+**Type and spacing.** Six type steps with leading and tracking set per step. Headings
+tighten as they grow (`-0.02em`), body copy stays near 65 characters, and numbers use
+tabular figures so prices and dates do not jitter between rows.
+
+**Surfaces, not borders.** Cards are white on paper, separated by a soft two-layer
+shadow. Hairlines appear only where a control needs an edge: inputs, the list divider.
+No gradients, no emoji, no drop shadow on everything.
+
+**Every control has every state.** Hover, `:focus-visible` (a 2px accent ring with an
+offset, never removed), `:active` (a 0.97 press scale), disabled, and loading with an
+in-button spinner and `aria-busy`. The event list has a skeleton state, an empty state
+with a way out, and an inline error. A failed booking reports itself inside the dialog
+instead of closing it.
+
+**Motion only where it earns its place.** Entrances use a strong ease-out curve,
+`cubic-bezier(0.23, 1, 0.32, 1)`, over 200-260ms. Exits are faster than entrances. Only
+`transform` and `opacity` animate. Cards stagger in 40ms apart, once, and never block
+interaction; press feedback is 140ms. `prefers-reduced-motion` keeps the fades and drops
+the movement and the press scale.
+
+**Accessibility.** The booking dialog is a native `<dialog>` opened with `showModal()`,
+so the focus trap, Escape, the inert background and the backdrop are the platform's job
+rather than hand-rolled code. Every input has a label, icon-only controls have an
+`aria-label`, the ticket stepper is keyboard reachable, and text meets 4.5:1 against its
+background.
+
+**It holds at phone width.** One column below `sm`, the header collapses to the mark and
+the navigation, and the rarely used half of the filters sits behind a "More filters"
+disclosure so the first screen is events rather than a wall of inputs.
+
+What I deliberately did not add: an animation library (CSS covers every case here), a
+component library (the only real primitive needed was a dialog, and `<dialog>` is one),
+and a state library (three screens do not need one).
+
 ## API
 
 All routes are prefixed with `/api`. Everything except register and login needs
@@ -149,14 +200,24 @@ twice, and filters that must not match.
 
 ## Screenshots
 
+Desktop, 1440x900:
+
 | | |
 | --- | --- |
-| ![Login](screenshots/01-login.png) | ![Register](screenshots/02-register.png) |
-| ![Search and filters](screenshots/04-search-filter.png) | ![Booking dialog](screenshots/05-book-dialog.png) |
+| ![Sign in](screenshots/01-login.png) | ![Create an account](screenshots/02-register.png) |
+| ![Event list](screenshots/03-events.png) | ![Search and filters](screenshots/04-search-filter.png) |
+| ![Booking dialog](screenshots/05-book-dialog.png) | ![Booking confirmed](screenshots/06-booking-confirmed.png) |
 | ![My bookings](screenshots/07-my-bookings.png) | ![Cancelled booking](screenshots/08-booking-cancelled.png) |
 | ![Admin](screenshots/09-admin.png) | ![Add seats](screenshots/10-admin-add-seats.png) |
+| ![Empty state](screenshots/16-empty-state.png) | |
 
-![Mobile](screenshots/11-mobile-events.png)
+Phone, 390x844:
+
+| | |
+| --- | --- |
+| ![Events on a phone](screenshots/11-mobile-events.png) | ![Filters on a phone](screenshots/15-mobile-filters.png) |
+| ![Booking on a phone](screenshots/12-mobile-dialog.png) | ![Bookings on a phone](screenshots/13-mobile-bookings.png) |
+| ![Admin on a phone](screenshots/14-mobile-admin.png) | |
 
 ## My AI Usage
 
@@ -171,6 +232,17 @@ rules came from the brief and from the instructions the agent was given, which t
 also quotes. The agent worked in vertical slices: write the failing tests, run them to
 show red, commit, implement until green, commit. The commit history is that rhythm, a
 `test:` commit followed by a `feat:` commit, repeatedly.
+
+**The interface redesign.** The first front end was functional and generic. The second
+one was also built by the agent, at his direction, working from Emil Kowalski's public
+design-engineering notes (his `skills` repository: emil-design-eng, apple-design,
+animate, improve-animations, ui-cheatsheet, pick-ui-library, performance-cheatsheet and
+learn-taste). What those notes changed here: a token layer instead of scattered utility
+values; one accent reserved for the committing action; semi-transparent layered shadows
+instead of a border around everything; real loading, empty and error states; motion with
+a named purpose and a strong ease-out curve; `prefers-reduced-motion` handled rather than
+ignored; and a native `<dialog>` so focus trapping and Escape are the platform's job. The
+screenshots above are the result, at desktop and phone width.
 
 **Reflection (written by the agent, not by him).** Writing the test first kept the work
 honest: every slice had to prove itself against a red test before it counted, which
