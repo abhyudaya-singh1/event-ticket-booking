@@ -17,6 +17,14 @@ def _contains(value: str) -> str:
     return f"%{escaped}%"
 
 
+def get_event_or_404(db: Session, event_id: int) -> Event:
+    """Load an event or fail with the shared not-found error."""
+    event = db.get(Event, event_id)
+    if event is None:
+        raise NotFoundError(f"Event {event_id} was not found")
+    return event
+
+
 class EventService:
     """All event rules in one place, independent of HTTP."""
 
@@ -81,10 +89,7 @@ class EventService:
         return list(self.db.scalars(statement).all())
 
     def get_or_404(self, event_id: int) -> Event:
-        event = self.db.get(Event, event_id)
-        if event is None:
-            raise NotFoundError(f"Event {event_id} was not found")
-        return event
+        return get_event_or_404(self.db, event_id)
 
     def update(self, event_id: int, payload: EventCreate) -> Event:
         """Replace an event's details, keeping its identity and its bookings."""

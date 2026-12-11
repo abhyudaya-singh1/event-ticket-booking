@@ -3,8 +3,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..errors import ConflictError, DomainError, ForbiddenError, NotFoundError
-from ..models import BOOKING_CANCELLED, BOOKING_CONFIRMED, Booking, Event, User
+from ..models import BOOKING_CANCELLED, BOOKING_CONFIRMED, Booking, User
 from ..timeutils import utcnow
+from .events import get_event_or_404
 
 
 class BookingService:
@@ -19,7 +20,7 @@ class BookingService:
         The seat decrement and the booking row are written in one transaction,
         so a failed booking can never leave seats missing.
         """
-        event = self._event_or_404(event_id)
+        event = get_event_or_404(self.db, event_id)
         if event.starts_at <= utcnow():
             raise DomainError("This event has already started and can no longer be booked")
         if tickets < 1:
@@ -69,9 +70,3 @@ class BookingService:
             .order_by(Booking.booked_at.desc(), Booking.id.desc())
         )
         return list(self.db.scalars(statement).all())
-
-    def _event_or_404(self, event_id: int) -> Event:
-        event = self.db.get(Event, event_id)
-        if event is None:
-            raise NotFoundError(f"Event {event_id} was not found")
-        return event
