@@ -136,3 +136,9 @@ class BookingOut(BaseModel):
     @field_serializer("cancelled_at")
     def _serialise_cancelled_at(self, value: datetime | None) -> str | None:
         return to_utc_iso(value) if value is not None else None
+
+
+class AddSeatsRequest(BaseModel):
+    """Body for adding seats to an event."""
+
+    seats: int = Field(ge=1, le=100_000, description="Whole number of seats to add")

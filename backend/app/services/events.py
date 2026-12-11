@@ -100,6 +100,14 @@ class EventService:
         self.db.refresh(event)
         return event
 
+    def add_seats(self, event_id: int, seats: int) -> Event:
+        """Increase an event's available seats."""
+        event = self.get_or_404(event_id)
+        event.seats_available += seats
+        self.db.commit()
+        self.db.refresh(event)
+        return event
+
     def delete(self, event_id: int) -> None:
         event = self.get_or_404(event_id)
         # Removing an event would orphan the bookings that reference it.
