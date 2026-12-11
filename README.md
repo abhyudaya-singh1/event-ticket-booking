@@ -97,6 +97,27 @@ rather than hand-rolled code. Every input has a label, icon-only controls have a
 `aria-label`, the ticket stepper is keyboard reachable, and text meets 4.5:1 against its
 background.
 
+**Pictures, on every screen that sells.** Event cards carry photography, the list opens
+with a hero and one hard fact (how many are on sale, the cheapest, what is next), and the
+sign-in pages put a picture beside the form. An event arrives from the API without an
+image, so the picture is derived from its category, with a fallback keyed on the event
+code, which means an event an admin creates today still has one. Six images, 712 kB in
+total, lazy below the fold.
+
+**GSAP where a timeline is needed, CSS everywhere else.** GSAP runs the dialog open and
+close (a native `<dialog>` has no exit animation of its own, and closing has to play a
+timeline before the element leaves the top layer), the booking confirmation (the notice
+slides in and the seat count that changed pulses once, rather than anything moving
+layout), and the route change. Card entrances, press feedback and hover stay CSS: they
+run on the compositor and a library would add nothing. `prefers-reduced-motion`
+short-circuits every GSAP timeline to its end state. Cost: 71 kB raw, 29 kB gzipped.
+
+**Checked at five widths.** `frontend/check-layout.cjs` renders `/login`, `/` and
+`/admin` at 1440, 1024, 820, 768 and 390 and measures what tasteskill.dev's checker
+measures: equal left and right content margins, no text within 10 px of the viewport
+edge, pictures present, and no blank stretch over 320 px. Latest run: 15 checks, 0 fail,
+0 warn.
+
 **It holds at phone width.** One column below `sm`, the header collapses to the mark and
 the navigation, and the rarely used half of the filters sits behind a "More filters"
 disclosure so the first screen is events rather than a wall of inputs.
@@ -187,7 +208,7 @@ drift from what the API allows.
 
 ```bash
 cd backend && pytest                 # 72 tests
-cd frontend && npm test              # 6 unit tests for the UI rules
+cd frontend && npm test              # 9 unit tests for the UI rules and images
 ```
 
 Backend coverage is 97% of statements (`pytest --cov=app`). The full run is recorded
@@ -243,6 +264,40 @@ instead of a border around everything; real loading, empty and error states; mot
 a named purpose and a strong ease-out curve; `prefers-reduced-motion` handled rather than
 ignored; and a native `<dialog>` so focus trapping and Escape are the platform's job. The
 screenshots above are the result, at desktop and phone width.
+
+**The second pass: four references.** The pass after that was also the agent's, at his
+direction, and worked from four sources rather than from taste in the abstract.
+
+*tasteskill.dev* contributed the checks, not the style. Its rule set is measurable:
+equal left and right margins, no text inside 10 px of the edge on a phone, pictures on
+the page, no long blank stretch, rendered at 1440, 1024, 820, 768 and 390. I implemented
+those as `frontend/check-layout.cjs` and ran it until it was clean. Its other lesson is
+the one that changed the page most: a page needs real pictures, and the first screen
+should carry one hard fact. That is why there are six photographs and a hero that states
+the count, the cheapest price and what is next.
+
+*21st.dev* was the reference for component craft: labelled inputs with a focus ring that
+is never removed, a dialog with a title and a description, an inline empty state, a
+toast-like notice, and a table that does not scroll sideways on a phone. Two honest
+limits: their component code is served through an install command behind an API key, so
+nothing was copied, and the assessment forbids submitting code copied from other
+repositories anyway. The structures were studied and written here. The native `<select>`
+stayed native for the same reason: a custom listbox would have to re-earn keyboard and
+screen-reader behaviour that the platform already has.
+
+*gsap.com* contributed the choreography: one timeline for the dialog's exit, one for the
+confirmation, one for the route change. The bundle cost is 71 kB raw and 29 kB gzipped,
+which is the one place this pass spent money, and it is why the card entrances stayed
+CSS.
+
+*threeui.com* was judged and rejected. Its WebGL backgrounds are impressive and mostly
+paid, and a booking app that a student opens on a mid-range Android to buy a ₹350 ticket
+does not need a shader running for the whole session: three.js alone is a larger
+download than this entire app's JavaScript, it costs battery on the device that can
+least afford it, and a moving background behind text is an accessibility problem the
+brief does not ask me to create. What it did contribute is the idea that the first
+screen should feel expensive. That is the hero photograph, which costs 105 kB and
+animates nothing.
 
 **Reflection (written by the agent, not by him).** Writing the test first kept the work
 honest: every slice had to prove itself against a red test before it counted, which
