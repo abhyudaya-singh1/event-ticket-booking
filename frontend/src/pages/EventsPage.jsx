@@ -97,12 +97,12 @@ export default function EventsPage() {
   const showSkeletons = loading && events.length === 0;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <section className="motion-rise mt-2 grid items-center gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+      <section className="motion-rise grid items-center gap-5 lg:grid-cols-[1.05fr_0.95fr]">
         <div>
           <p className="text-2xs font-semibold uppercase text-accent">On sale now</p>
           <h1 className="mt-2 text-display font-semibold text-ink">Upcoming events</h1>
-          <p className="mt-3 max-w-[46ch] text-sm text-ink-muted">
+          <p className="mt-2.5 max-w-[46ch] text-sm text-ink-muted">
             {facts
               ? `${pluralize(facts.count, "event")} on sale, from ${formatMoney(facts.cheapest)}. Next up: ${facts.next.name}, ${formatDate(facts.next.starts_at)}.`
               : "Finding what is on sale."}
@@ -117,14 +117,14 @@ export default function EventsPage() {
             alt=""
             width="1600"
             height="900"
-            className="aspect-[16/9] w-full object-cover"
+            className="h-[236px] w-full object-cover"
           />
         </div>
       </section>
 
       <section
         aria-label="Filter events"
-        className="surface-card mt-7 p-4 sm:p-5"
+        className="surface-card mt-6 p-4 sm:p-5"
         style={{ "--stagger": 1 }}
       >
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
