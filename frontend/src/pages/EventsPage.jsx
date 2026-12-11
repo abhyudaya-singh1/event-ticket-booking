@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BookingDialog from "../components/BookingDialog";
 import Button from "../components/Button";
 import EmptyState from "../components/EmptyState";
@@ -8,7 +8,8 @@ import Notice from "../components/Notice";
 import { CardSkeleton } from "../components/Skeleton";
 import { api } from "../lib/api";
 import { cx } from "../lib/cx";
-import { pluralize } from "../lib/format";
+import { formatDate, formatMoney, pluralize } from "../lib/format";
+import { animateNoticeIn, pulseValue } from "../lib/motion";
 
 const EMPTY_FILTERS = {
   name: "",
@@ -30,6 +31,7 @@ export default function EventsPage() {
   const [notice, setNotice] = useState("");
   const [bookingEvent, setBookingEvent] = useState(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const successRef = useRef(null);
 
   const hasFilters = useMemo(
     () => Object.values(filters).some((value) => value !== ""),
@@ -73,27 +75,56 @@ export default function EventsPage() {
       `Booked ${pluralize(booking.tickets, "ticket")} for ${booking.event.name}.`,
     );
     await loadEvents();
+    // Point at the number that changed rather than moving anything on screen.
+    requestAnimationFrame(() => {
+      pulseValue(document.querySelector(`[data-seats="${booking.event.id}"]`));
+    });
   }
+
+  useEffect(() => {
+    if (notice) animateNoticeIn(successRef.current);
+  }, [notice]);
+
+  const facts = useMemo(() => {
+    if (events.length === 0) return null;
+    return {
+      count: events.length,
+      cheapest: Math.min(...events.map((item) => item.ticket_price)),
+      next: events[0],
+    };
+  }, [events]);
 
   const showSkeletons = loading && events.length === 0;
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-        <div className="motion-rise min-w-0">
-          <p className="text-2xs font-semibold uppercase text-ink-faint">Browse</p>
-          <h1 className="mt-1.5 text-display font-semibold text-ink">
-            Upcoming events
-          </h1>
+      <section className="motion-rise mt-2 grid items-center gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+        <div>
+          <p className="text-2xs font-semibold uppercase text-accent">On sale now</p>
+          <h1 className="mt-2 text-display font-semibold text-ink">Upcoming events</h1>
+          <p className="mt-3 max-w-[46ch] text-sm text-ink-muted">
+            {facts
+              ? `${pluralize(facts.count, "event")} on sale, from ${formatMoney(facts.cheapest)}. Next up: ${facts.next.name}, ${formatDate(facts.next.starts_at)}.`
+              : "Finding what is on sale."}
+          </p>
+          <p className="sr-only" aria-live="polite">
+            {loading ? "Searching" : pluralize(events.length, "event")}
+          </p>
         </div>
-        <p className="w-full shrink-0 text-sm text-ink-muted tabular-nums sm:w-auto sm:text-right" aria-live="polite">
-          {loading ? "Searching…" : pluralize(events.length, "event")}
-        </p>
-      </div>
+        <div className="hidden overflow-hidden rounded-card shadow-raised lg:block">
+          <img
+            src="/images/hero.jpg"
+            alt=""
+            width="1600"
+            height="900"
+            className="aspect-[16/9] w-full object-cover"
+          />
+        </div>
+      </section>
 
       <section
         aria-label="Filter events"
-        className="surface-card motion-rise mt-7 p-4 sm:p-5"
+        className="surface-card mt-7 p-4 sm:p-5"
         style={{ "--stagger": 1 }}
       >
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -183,9 +214,11 @@ export default function EventsPage() {
         </div>
       </section>
 
-      <div className="mt-4 space-y-3">
+      <div className="mt-5 space-y-3">
         <Notice>{error}</Notice>
-        <Notice tone="success">{notice}</Notice>
+        <div ref={successRef}>
+          <Notice tone="success">{notice}</Notice>
+        </div>
       </div>
 
       <section aria-live="polite" aria-busy={loading} className="mt-6">
