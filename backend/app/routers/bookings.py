@@ -29,3 +29,13 @@ def my_bookings(
 ) -> list[BookingOut]:
     """The signed-in user's bookings, newest first."""
     return [BookingOut.model_validate(booking) for booking in BookingService(db).list_for_user(user)]
+
+
+@router.post("/bookings/{booking_id}/cancel", response_model=BookingOut)
+def cancel_booking(
+    booking_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> BookingOut:
+    """Cancel your own booking before the event starts."""
+    return BookingOut.model_validate(BookingService(db).cancel(booking_id, user))

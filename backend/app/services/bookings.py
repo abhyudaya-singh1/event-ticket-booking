@@ -2,8 +2,8 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..errors import DomainError, NotFoundError
-from ..models import BOOKING_CONFIRMED, Booking, Event, User
+from ..errors import ConflictError, DomainError, ForbiddenError, NotFoundError
+from ..models import BOOKING_CANCELLED, BOOKING_CONFIRMED, Booking, Event, User
 from ..timeutils import utcnow
 
 
@@ -39,6 +39,25 @@ class BookingService:
             status=BOOKING_CONFIRMED,
         )
         self.db.add(booking)
+        self.db.commit()
+        self.db.refresh(booking)
+        return booking
+
+    def cancel(self, booking_id: int, user: User) -> Booking:
+        """Cancel a booking and give its seats back."""
+        booking = self.db.get(Booking, booking_id)
+        if booking is None:
+            raise NotFoundError(f"Booking {booking_id} was not found")
+        if booking.user_id != user.id:
+            raise ForbiddenError("You can only cancel your own bookings")
+        if booking.status == BOOKING_CANCELLED:
+            raise ConflictError("This booking has already been cancelled")
+        if booking.event.starts_at <= utcnow():
+            raise DomainError("This event has already started, so the booking can no longer be cancelled")
+
+        booking.status = BOOKING_CANCELLED
+        booking.cancelled_at = utcnow()
+        booking.event.seats_available += booking.tickets
         self.db.commit()
         self.db.refresh(booking)
         return booking

@@ -89,4 +89,5 @@ def test_cancelling_one_booking_leaves_other_bookings_alone(client, register_use
     bookings = client.get("/api/bookings/me", headers=user["headers"]).json()
     statuses = sorted(booking["status"] for booking in bookings)
     assert statuses == ["cancelled", "confirmed"]
-    assert client.get("/api/events", headers=user["headers"]).json()[0]["seats_available"] == 8
+    # 10 seats - 2 - 3 booked, then 2 returned by the cancellation.
+    assert client.get("/api/events", headers=user["headers"]).json()[0]["seats_available"] == 7
