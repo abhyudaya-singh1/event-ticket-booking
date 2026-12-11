@@ -1,5 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import NavBar from "./components/NavBar";
+import AppHeader from "./components/AppHeader";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import AdminPage from "./pages/AdminPage";
 import EventsPage from "./pages/EventsPage";
@@ -11,14 +11,12 @@ function RequireAuth({ children, adminOnly = false }) {
   const { user, ready, isAdmin } = useAuth();
 
   if (!ready) {
-    return <p className="mx-auto max-w-6xl px-4 py-16 text-slate-400">Loading…</p>;
+    return (
+      <p className="mx-auto max-w-6xl px-6 py-16 text-sm text-ink-muted">Loading…</p>
+    );
   }
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-  if (adminOnly && !isAdmin) {
-    return <Navigate to="/" replace />;
-  }
+  if (!user) return <Navigate to="/login" replace />;
+  if (adminOnly && !isAdmin) return <Navigate to="/" replace />;
   return children;
 }
 
@@ -26,8 +24,8 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <div className="flex min-h-screen flex-col">
-          <NavBar />
+        <div className="flex min-h-dvh flex-col">
+          <AppHeader />
           <div className="flex-1">
             <Routes>
               <Route path="/login" element={<LoginPage />} />
@@ -59,7 +57,7 @@ export default function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </div>
-          <footer className="border-t border-slate-800 px-4 py-6 text-center text-xs text-slate-500">
+          <footer className="border-t border-line/70 px-4 py-6 text-center text-xs text-ink-faint">
             Ticketbox · built for the Incubyte Event Ticket Booking kata
           </footer>
         </div>
