@@ -128,10 +128,12 @@ def test_search_treats_wildcards_as_literal_text(client, register_user, create_e
     create_event(code="EVT-2", name="100 Live", starts_at=_iso(6))
 
     percent = client.get("/api/events/search", params={"name": "100%"}, headers=user["headers"])
-    wildcard = client.get("/api/events/search", params={"name": "%"}, headers=user["headers"])
+    lone_percent = client.get("/api/events/search", params={"name": "%"}, headers=user["headers"])
 
+    # "100%" must not behave as "starts with 100"; only the literal name matches.
     assert [event["code"] for event in percent.json()] == ["EVT-1"]
-    assert wildcard.json() == []
+    # A lone "%" is a literal percent sign, so it finds the name that contains one.
+    assert [event["code"] for event in lone_percent.json()] == ["EVT-1"]
 
 
 def test_search_rejects_an_inverted_price_range(client, register_user):

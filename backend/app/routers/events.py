@@ -1,8 +1,10 @@
 """Event endpoints."""
-from fastapi import APIRouter, Depends
+from datetime import date
+
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from ..deps import get_db, require_admin
+from ..deps import get_current_user, get_db, require_admin
 from ..models import User
 from ..schemas import EventCreate, EventOut
 from ..services.events import EventService
@@ -18,3 +20,37 @@ def create_event(
 ) -> EventOut:
     """Add a new event (admin only)."""
     return EventOut.model_validate(EventService(db).create(payload, admin))
+
+
+@router.get("", response_model=list[EventOut])
+def list_events(
+    _: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[EventOut]:
+    """List every upcoming event, soonest first."""
+    return [EventOut.model_validate(event) for event in EventService(db).list_upcoming()]
+
+
+@router.get("/search", response_model=list[EventOut])
+def search_events(
+    name: str | None = Query(default=None, max_length=200, description="Part of the event name"),
+    venue: str | None = Query(default=None, max_length=200, description="Part of the venue"),
+    category: str | None = Query(default=None, max_length=50, description="Exact category"),
+    start_date: date | None = Query(default=None, description="Earliest event date (UTC)"),
+    end_date: date | None = Query(default=None, description="Latest event date (UTC)"),
+    min_price: int | None = Query(default=None, ge=0),
+    max_price: int | None = Query(default=None, ge=0),
+    _: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[EventOut]:
+    """Search upcoming events by name, venue, category, date range or price range."""
+    events = EventService(db).search(
+        name=name,
+        venue=venue,
+        category=category,
+        start_date=start_date,
+        end_date=end_date,
+        min_price=min_price,
+        max_price=max_price,
+    )
+    return [EventOut.model_validate(event) for event in events]
