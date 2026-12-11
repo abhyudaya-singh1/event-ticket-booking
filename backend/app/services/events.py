@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from ..errors import ConflictError, DomainError
+from ..errors import ConflictError, DomainError, NotFoundError
 from ..models import Event, User
 from ..schemas import EventCreate
 from ..timeutils import utcnow
@@ -80,6 +80,35 @@ class EventService:
 
         return list(self.db.scalars(statement).all())
 
-    def _reject_duplicate_code(self, code: str) -> None:
-        if self.db.scalar(select(Event).where(Event.code == code)) is not None:
+    def get_or_404(self, event_id: int) -> Event:
+        event = self.db.get(Event, event_id)
+        if event is None:
+            raise NotFoundError(f"Event {event_id} was not found")
+        return event
+
+    def update(self, event_id: int, payload: EventCreate) -> Event:
+        """Replace an event's details, keeping its identity and its bookings."""
+        event = self.get_or_404(event_id)
+        self._reject_duplicate_code(payload.code, exclude_id=event_id)
+        for field, value in payload.model_dump().items():
+            setattr(event, field, value)
+        try:
+            self.db.commit()
+        except IntegrityError:  # another request took the code first
+            self.db.rollback()
+            raise ConflictError(f"Event code '{payload.code}' is already in use") from None
+        self.db.refresh(event)
+        return event
+
+    def delete(self, event_id: int) -> None:
+        event = self.get_or_404(event_id)
+        self.db.delete(event)
+        self.db.commit()
+
+    def _reject_duplicate_code(self, code: str, exclude_id: int | None = None) -> None:
+        statement = select(Event).where(Event.code == code)
+        if exclude_id is not None:
+            # An event may be saved again with the code it already has.
+            statement = statement.where(Event.id != exclude_id)
+        if self.db.scalar(statement) is not None:
             raise ConflictError(f"Event code '{code}' is already in use")

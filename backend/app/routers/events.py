@@ -54,3 +54,24 @@ def search_events(
         max_price=max_price,
     )
     return [EventOut.model_validate(event) for event in events]
+
+
+@router.put("/{event_id}", response_model=EventOut)
+def update_event(
+    event_id: int,
+    payload: EventCreate,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> EventOut:
+    """Replace an event's details (admin only)."""
+    return EventOut.model_validate(EventService(db).update(event_id, payload))
+
+
+@router.delete("/{event_id}", status_code=204)
+def delete_event(
+    event_id: int,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> None:
+    """Remove an event (admin only)."""
+    EventService(db).delete(event_id)
