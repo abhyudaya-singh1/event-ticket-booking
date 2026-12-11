@@ -1,15 +1,314 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------------------
+   Design tokens.
+
+   One palette, one accent, one type scale, one spacing rhythm. Everything the
+   components use comes from here so a change lands everywhere at once.
+   --------------------------------------------------------------------------- */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  /* Warm paper and ink rather than the usual slate-on-slate. */
+  --color-paper: #f5f2ed;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #ece8e1;
+  --color-ink: #191512;
+  --color-ink-soft: #453d36;
+  --color-ink-muted: #6b625a;
+  --color-ink-faint: #9a9087;
+  --color-line: #e4dfd6;
+  --color-line-strong: #d5cec3;
+
+  /* The single accent. Used for one thing per screen: the primary action. */
+  --color-accent: #a83f1c;
+  --color-accent-hover: #8f3517;
+  --color-accent-soft: #f6e6de;
+  --color-accent-ink: #ffffff;
+
+  --color-success: #2c6448;
+  --color-success-soft: #e2efe7;
+  --color-danger: #9e2b2b;
+  --color-danger-soft: #f8e4e2;
+
+  /* Type: system stack, six steps, leading and tracking set per step. */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1.3;
+  --text-2xs--letter-spacing: 0.08em;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.6;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.25;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 1.15;
+  --text-2xl--letter-spacing: -0.02em;
+  --text-display: clamp(1.875rem, 4vw, 2.5rem);
+  --text-display--line-height: 1.08;
+  --text-display--letter-spacing: -0.025em;
+
+  /* Radii: three sizes, nothing in between. */
+  --radius-control: 9px;
+  --radius-card: 14px;
+  --radius-panel: 20px;
+  --radius-pill: 999px;
+
+  /* Elevation: semi-transparent and layered, never a heavy drop shadow. */
+  --shadow-hairline: 0 0 0 1px rgb(25 21 18 / 0.06);
+  --shadow-raised: 0 1px 2px rgb(25 21 18 / 0.04), 0 10px 24px -18px rgb(25 21 18 / 0.35);
+  --shadow-float: 0 2px 4px rgb(25 21 18 / 0.05), 0 24px 48px -24px rgb(25 21 18 / 0.35);
+
+  /* Motion: strong custom curves, because the built-in ones are too weak. */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
-html,
-body,
-#root {
-  min-height: 100%;
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Headings tighten as they grow; body copy stays near zero. */
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--color-accent-soft);
+    color: var(--color-ink);
+  }
+
+  /* One focus treatment everywhere, and it is always visible. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+    color: inherit;
+  }
 }
 
-body {
-  @apply bg-slate-950 text-slate-100 antialiased;
+/* ---------------------------------------------------------------------------
+   Motion.
+
+   Enter with ease-out, exit faster than enter, transform and opacity only.
+   Reduced motion keeps the fades and drops the movement.
+   --------------------------------------------------------------------------- */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Cards enter in a short cascade. 40ms apart, never blocking interaction. */
+.motion-rise {
+  animation: rise-in 260ms var(--ease-out-strong) both;
+  animation-delay: calc(var(--stagger, 0) * 40ms);
+}
+
+.motion-fade {
+  animation: fade-in 200ms var(--ease-out-strong) both;
+}
+
+/* The dialog panel is a modal, so it stays centred rather than scaling from a
+   trigger. It never starts at scale(0): nothing appears from nothing. */
+.motion-pop {
+  animation: pop-in 220ms var(--ease-out-strong) both;
+}
+
+.press {
+  transition:
+    transform 140ms var(--ease-out-strong),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease,
+    opacity 160ms ease;
+}
+
+.press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.spinner {
+  animation: spin 700ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-rise,
+  .motion-pop {
+    animation-name: fade-in;
+    animation-duration: 180ms;
+  }
+
+  .press:active:not(:disabled) {
+    transform: none;
+  }
+
+  .spinner {
+    animation-duration: 1.4s;
+  }
+
+  .skeleton-shimmer::after {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Components that need more than utilities.
+   --------------------------------------------------------------------------- */
+@layer components {
+  .surface-card {
+    background-color: var(--color-surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .field-input {
+    width: 100%;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-control);
+    padding: 0.5rem 0.75rem;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    color: var(--color-ink);
+    transition:
+      border-color 160ms ease,
+      box-shadow 160ms ease,
+      background-color 160ms ease;
+  }
+
+  .field-input::placeholder {
+    color: var(--color-ink-faint);
+  }
+
+  .field-input:hover:not(:disabled) {
+    border-color: var(--color-ink-faint);
+  }
+
+  .field-input:focus {
+    outline: none;
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px rgb(168 63 28 / 0.14);
+  }
+
+  /* The stepper supplies its own +/- controls, so the native spinners go. */
+  .no-spin::-webkit-outer-spin-button,
+  .no-spin::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .no-spin {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  .field-input:disabled {
+    background-color: var(--color-surface-sunken);
+    color: var(--color-ink-muted);
+    cursor: not-allowed;
+  }
+
+  /* Native <dialog> gives us the focus trap, Escape handling and an inert
+     background. We only supply the material and the motion. */
+  .modal {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    width: min(30rem, calc(100vw - 2rem));
+    max-width: none;
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    overflow: visible;
+  }
+
+  .modal::backdrop {
+    background: rgb(25 21 18 / 0.42);
+    animation: fade-in 200ms var(--ease-out-strong) both;
+  }
+
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--color-surface-sunken);
+    border-radius: var(--radius-control);
+  }
+
+  .skeleton-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgb(255 255 255 / 0.55),
+      transparent
+    );
+    animation: shimmer 1.6s linear infinite;
+  }
 }
