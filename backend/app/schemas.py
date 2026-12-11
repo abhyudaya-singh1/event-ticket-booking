@@ -4,7 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
 
-from .timeutils import to_utc_iso
+from .timeutils import ensure_utc_naive, to_utc_iso
 
 PASSWORD_MIN_LENGTH = 8
 _EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
@@ -57,3 +57,55 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserOut
+
+
+class EventCreate(BaseModel):
+    """Body for creating an event (admin only)."""
+
+    code: str = Field(min_length=2, max_length=40)
+    name: str = Field(min_length=1, max_length=200)
+    venue: str = Field(min_length=1, max_length=200)
+    category: str = Field(min_length=1, max_length=50)
+    starts_at: datetime
+    ticket_price: int = Field(ge=0, le=1_000_000)
+    seats_available: int = Field(ge=0, le=1_000_000)
+
+    @field_validator("code")
+    @classmethod
+    def _normalise_code(cls, value: str) -> str:
+        # Codes are stored upper case so "evt-1" and "EVT-1" cannot both exist.
+        return value.strip().upper()
+
+    @field_validator("name", "venue")
+    @classmethod
+    def _trim(cls, value: str) -> str:
+        return value.strip()
+
+    @field_validator("category")
+    @classmethod
+    def _normalise_category(cls, value: str) -> str:
+        return value.strip().lower()
+
+    @field_validator("starts_at")
+    @classmethod
+    def _to_utc(cls, value: datetime) -> datetime:
+        return ensure_utc_naive(value)
+
+
+class EventOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    name: str
+    venue: str
+    category: str
+    starts_at: datetime
+    ticket_price: int
+    seats_available: int
+    created_at: datetime
+    updated_at: datetime
+
+    @field_serializer("starts_at", "created_at", "updated_at")
+    def _serialise_times(self, value: datetime) -> str:
+        return to_utc_iso(value)
