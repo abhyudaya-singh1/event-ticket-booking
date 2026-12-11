@@ -1,6 +1,8 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import AppHeader from "./components/AppHeader";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
+import { animatePageIn } from "./lib/motion";
 import AdminPage from "./pages/AdminPage";
 import EventsPage from "./pages/EventsPage";
 import LoginPage from "./pages/LoginPage";
@@ -20,13 +22,18 @@ function RequireAuth({ children, adminOnly = false }) {
   return children;
 }
 
-export default function App() {
+function AppShell() {
+  const location = useLocation();
+  const mainRef = useRef(null);
+
+  useEffect(() => {
+    animatePageIn(mainRef.current);
+  }, [location.pathname]);
+
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <div className="flex min-h-dvh flex-col">
-          <AppHeader />
-          <div className="flex-1">
+    <div className="flex min-h-dvh flex-col">
+      <AppHeader />
+      <div className="flex-1" ref={mainRef}>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
@@ -56,11 +63,19 @@ export default function App() {
               />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
-          </div>
-          <footer className="border-t border-line/70 px-4 py-6 text-center text-xs text-ink-faint">
-            Ticketbox · built for the Incubyte Event Ticket Booking kata
-          </footer>
-        </div>
+      </div>
+      <footer className="border-t border-line/70 px-4 py-6 text-center text-xs text-ink-faint">
+        Ticketbox · built for the Incubyte Event Ticket Booking kata
+      </footer>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <AppShell />
       </BrowserRouter>
     </AuthProvider>
   );

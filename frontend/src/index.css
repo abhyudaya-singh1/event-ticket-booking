@@ -135,13 +135,6 @@
   }
 }
 
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: scale(0.97);
-  }
-}
-
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -173,12 +166,6 @@
   animation: fade-in 200ms var(--ease-out-strong) both;
 }
 
-/* The dialog panel is a modal, so it stays centred rather than scaling from a
-   trigger. It never starts at scale(0): nothing appears from nothing. */
-.motion-pop {
-  animation: pop-in 220ms var(--ease-out-strong) both;
-}
-
 .press {
   transition:
     transform 140ms var(--ease-out-strong),
@@ -198,8 +185,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .motion-rise,
-  .motion-pop {
+  .motion-rise {
     animation-name: fade-in;
     animation-duration: 180ms;
   }
@@ -289,7 +275,21 @@
 
   .modal::backdrop {
     background: rgb(25 21 18 / 0.42);
-    animation: fade-in 200ms var(--ease-out-strong) both;
+    opacity: 1;
+    transition:
+      opacity 200ms var(--ease-out-strong),
+      display 200ms allow-discrete,
+      overlay 200ms allow-discrete;
+  }
+
+  .modal:not([open])::backdrop {
+    opacity: 0;
+  }
+
+  @starting-style {
+    .modal[open]::backdrop {
+      opacity: 0;
+    }
   }
 
   .skeleton {

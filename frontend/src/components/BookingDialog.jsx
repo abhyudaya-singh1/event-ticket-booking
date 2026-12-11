@@ -10,6 +10,7 @@ export default function BookingDialog({ event, onClose, onConfirm }) {
   const [tickets, setTickets] = useState(1);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(true);
 
   useEffect(() => {
     setTickets(1);
@@ -26,7 +27,8 @@ export default function BookingDialog({ event, onClose, onConfirm }) {
     setError("");
     try {
       await onConfirm(event, tickets);
-      onClose();
+      // Closing runs the exit timeline; the parent unmounts after it finishes.
+      setOpen(false);
     } catch (submitError) {
       setError(submitError.message);
       setBusy(false);
@@ -34,7 +36,14 @@ export default function BookingDialog({ event, onClose, onConfirm }) {
   }
 
   return (
-    <Modal open onClose={onClose} labelledBy="booking-dialog-title">
+    <Modal
+      open={open}
+      onRequestClose={() => {
+        if (!busy) setOpen(false);
+      }}
+      onClose={onClose}
+      labelledBy="booking-dialog-title"
+    >
       <div className="surface-card overflow-hidden">
         <div className="p-5 sm:p-6">
           <h2 id="booking-dialog-title" className="text-xl font-semibold text-ink">
@@ -98,7 +107,12 @@ export default function BookingDialog({ event, onClose, onConfirm }) {
             </div>
 
             <div className="mt-5 flex gap-2">
-              <Button variant="secondary" className="flex-1" onClick={onClose} disabled={busy}>
+              <Button
+                variant="secondary"
+                className="flex-1"
+                onClick={() => setOpen(false)}
+                disabled={busy}
+              >
                 Cancel
               </Button>
               <Button type="submit" variant="accent" className="flex-1" loading={busy}>
