@@ -2,13 +2,16 @@
 from datetime import datetime
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
 from .timeutils import utcnow
 
 ROLE_USER = "user"
 ROLE_ADMIN = "admin"
+
+BOOKING_CONFIRMED = "confirmed"
+BOOKING_CANCELLED = "cancelled"
 
 
 class User(Base):
@@ -43,3 +46,24 @@ class Event(Base):
 
     def __repr__(self) -> str:  # pragma: no cover - debugging aid
         return f"<Event {self.id} {self.code} seats={self.seats_available}>"
+
+
+class Booking(Base):
+    __tablename__ = "bookings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True, nullable=False)
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id"), index=True, nullable=False)
+    tickets: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Prices are copied onto the booking so later edits cannot rewrite history.
+    unit_price: Mapped[int] = mapped_column(Integer, nullable=False)
+    total_price: Mapped[int] = mapped_column(Integer, nullable=False)
+    booked_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default=BOOKING_CONFIRMED, nullable=False)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    event: Mapped[Event] = relationship()
+    user: Mapped[User] = relationship()
+
+    def __repr__(self) -> str:  # pragma: no cover - debugging aid
+        return f"<Booking {self.id} event={self.event_id} tickets={self.tickets} {self.status}>"

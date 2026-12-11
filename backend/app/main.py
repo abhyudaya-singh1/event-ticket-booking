@@ -7,7 +7,7 @@ from sqlalchemy.orm import sessionmaker
 from . import config
 from .database import Base, build_engine
 from .errors import DomainError
-from .routers import auth, events
+from .routers import auth, bookings, events
 
 
 def create_app(database_url: str | None = None) -> FastAPI:
@@ -37,6 +37,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
 
     app.include_router(auth.router)
     app.include_router(events.router)
+    app.include_router(bookings.router)
 
     @app.get("/api/health", tags=["meta"])
     def health() -> dict:

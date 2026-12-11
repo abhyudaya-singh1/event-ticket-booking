@@ -1,12 +1,12 @@
 """Event use cases: creation, listing and search."""
 from datetime import date, datetime, time
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..errors import ConflictError, DomainError, NotFoundError
-from ..models import Event, User
+from ..models import Booking, Event, User
 from ..schemas import EventCreate
 from ..timeutils import utcnow
 
@@ -102,6 +102,12 @@ class EventService:
 
     def delete(self, event_id: int) -> None:
         event = self.get_or_404(event_id)
+        # Removing an event would orphan the bookings that reference it.
+        booking_count = self.db.scalar(
+            select(func.count()).select_from(Booking).where(Booking.event_id == event_id)
+        )
+        if booking_count:
+            raise ConflictError("This event has bookings and cannot be deleted")
         self.db.delete(event)
         self.db.commit()
 

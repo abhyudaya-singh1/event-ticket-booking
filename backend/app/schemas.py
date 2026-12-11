@@ -109,3 +109,30 @@ class EventOut(BaseModel):
     @field_serializer("starts_at", "created_at", "updated_at")
     def _serialise_times(self, value: datetime) -> str:
         return to_utc_iso(value)
+
+
+class BookingCreate(BaseModel):
+    """Body for booking tickets."""
+
+    tickets: int = Field(ge=1, le=10_000, description="Whole number of tickets")
+
+
+class BookingOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    event: EventOut
+    tickets: int
+    unit_price: int
+    total_price: int
+    booked_at: datetime
+    status: str
+    cancelled_at: datetime | None = None
+
+    @field_serializer("booked_at")
+    def _serialise_booked_at(self, value: datetime) -> str:
+        return to_utc_iso(value)
+
+    @field_serializer("cancelled_at")
+    def _serialise_cancelled_at(self, value: datetime | None) -> str | None:
+        return to_utc_iso(value) if value is not None else None
