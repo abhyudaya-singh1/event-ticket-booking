@@ -1,10 +1,13 @@
 """Application factory for the Event Ticket Booking API."""
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import sessionmaker
 
 from . import config
 from .database import Base, build_engine
+from .errors import DomainError
+from .routers import auth
 
 
 def create_app(database_url: str | None = None) -> FastAPI:
@@ -26,6 +29,13 @@ def create_app(database_url: str | None = None) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.exception_handler(DomainError)
+    async def domain_error_handler(_: Request, exc: DomainError) -> JSONResponse:
+        """Render business-rule violations as a single clear message."""
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
+
+    app.include_router(auth.router)
 
     @app.get("/api/health", tags=["meta"])
     def health() -> dict:
