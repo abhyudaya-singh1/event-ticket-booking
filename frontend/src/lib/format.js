@@ -23,3 +23,10 @@ export function formatDate(isoString) {
     year: "numeric",
   });
 }
+
+const plural = new Intl.PluralRules("en-IN");
+
+/** "1 event" / "3 events", without hardcoding the plural. */
+export function pluralize(count, singular, pluralForm = `${singular}s`) {
+  return `${count.toLocaleString("en-IN")} ${plural.select(count) === "one" ? singular : pluralForm}`;
+}

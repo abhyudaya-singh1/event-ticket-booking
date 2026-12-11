@@ -1,14 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
-import Alert from "../components/Alert";
+import { Link } from "react-router-dom";
+import Button from "../components/Button";
+import EmptyState from "../components/EmptyState";
+import Notice from "../components/Notice";
+import Skeleton from "../components/Skeleton";
+import StatusChip from "../components/StatusChip";
 import { canCancel } from "../lib/events";
 import { api } from "../lib/api";
-import { formatDateTime, formatMoney } from "../lib/format";
+import { formatDateTime, formatMoney, pluralize } from "../lib/format";
 
 export default function MyBookingsPage() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [confirmingId, setConfirmingId] = useState(null);
+  const [busyId, setBusyId] = useState(null);
 
   const loadBookings = useCallback(async () => {
     setLoading(true);
@@ -26,76 +33,144 @@ export default function MyBookingsPage() {
   }, [loadBookings]);
 
   async function handleCancel(booking) {
+    setBusyId(booking.id);
     setError("");
     setNotice("");
     try {
       await api.cancelBooking(booking.id);
-      setNotice(`Booking for ${booking.event.name} cancelled. The seats are back on sale.`);
+      setNotice(`Cancelled ${booking.event.name}. The seats are back on sale.`);
+      setConfirmingId(null);
       await loadBookings();
     } catch (cancelError) {
       setError(cancelError.message);
+    } finally {
+      setBusyId(null);
     }
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="text-2xl font-semibold text-white">My bookings</h1>
-      <p className="mt-1 text-sm text-slate-400">Everything you have booked, newest first.</p>
-
-      <div className="mt-4 space-y-3">
-        <Alert>{error}</Alert>
-        <Alert variant="success">{notice}</Alert>
+    <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+      <div className="motion-rise">
+        <p className="text-2xs font-semibold uppercase text-ink-faint">Account</p>
+        <h1 className="mt-1.5 text-display font-semibold text-ink">Your bookings</h1>
+        <p className="mt-2 text-sm text-ink-muted">
+          Everything you have booked, newest first.
+        </p>
       </div>
 
-      {loading && <p className="mt-8 text-slate-400">Loading your bookings…</p>}
+      <div className="mt-5 space-y-3">
+        <Notice>{error}</Notice>
+        <Notice tone="success">{notice}</Notice>
+      </div>
 
-      {!loading && bookings.length === 0 && (
-        <p className="mt-10 rounded-2xl border border-dashed border-slate-800 px-6 py-12 text-center text-slate-400">
-          You have not booked anything yet.
-        </p>
-      )}
+      <div className="mt-6 space-y-3">
+        {loading &&
+          [0, 1, 2].map((key) => (
+            <div key={key} className="surface-card space-y-3 p-5">
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-3.5 w-2/3" />
+              <Skeleton className="h-3.5 w-1/3" />
+            </div>
+          ))}
 
-      <ul className="mt-6 space-y-4">
-        {bookings.map((booking) => {
-          const cancellable = canCancel(booking);
-          return (
-            <li
-              key={booking.id}
-              className="flex flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="font-semibold text-white">{booking.event.name}</h2>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                      booking.status === "confirmed"
-                        ? "bg-emerald-500/15 text-emerald-300"
-                        : "bg-slate-700/50 text-slate-300"
-                    }`}
-                  >
-                    {booking.status}
-                  </span>
-                </div>
-                <p className="mt-1 text-sm text-slate-400">
-                  {booking.event.venue} · {formatDateTime(booking.event.starts_at)}
-                </p>
-                <p className="mt-2 text-sm text-slate-300">
-                  {booking.tickets} ticket(s) · {formatMoney(booking.total_price)} · booked {formatDateTime(booking.booked_at)}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                disabled={!cancellable}
-                onClick={() => handleCancel(booking)}
-                className="shrink-0 rounded-lg border border-rose-500/40 px-4 py-2 text-sm font-semibold text-rose-300 transition enabled:hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:border-slate-800 disabled:text-slate-600"
+        {!loading && bookings.length === 0 && !error && (
+          <EmptyState
+            title="No bookings yet"
+            description="When you book a ticket, it shows up here with the seats and the total you paid."
+            action={
+              <Link
+                to="/"
+                className="press rounded-control bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-hover"
               >
-                {booking.status === "cancelled" ? "Cancelled" : cancellable ? "Cancel booking" : "Cannot cancel"}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+                Browse events
+              </Link>
+            }
+          />
+        )}
+
+        {!loading &&
+          bookings.map((booking, index) => {
+            const cancellable = canCancel(booking);
+            const confirming = confirmingId === booking.id;
+
+            return (
+              <article
+                key={booking.id}
+                className="motion-rise surface-card p-5"
+                style={{ "--stagger": Math.min(index, 5) }}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <h2 className="text-lg font-semibold text-ink">
+                    {booking.event.name}
+                  </h2>
+                  <StatusChip status={booking.status} />
+                </div>
+
+                <p className="mt-1 text-sm text-ink-muted">
+                  {booking.event.venue}
+                </p>
+
+                <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+                  <dt className="text-ink-faint">When</dt>
+                  <dd className="text-right text-ink-soft tabular-nums">
+                    {formatDateTime(booking.event.starts_at)}
+                  </dd>
+                  <dt className="text-ink-faint">Tickets</dt>
+                  <dd className="text-right text-ink-soft tabular-nums">
+                    {pluralize(booking.tickets, "ticket")}
+                  </dd>
+                  <dt className="text-ink-faint">Total paid</dt>
+                  <dd className="text-right font-medium text-ink tabular-nums">
+                    {formatMoney(booking.total_price)}
+                  </dd>
+                  <dt className="text-ink-faint">Booked</dt>
+                  <dd className="text-right text-ink-soft tabular-nums">
+                    {formatDateTime(booking.booked_at)}
+                  </dd>
+                </dl>
+
+                <div className="mt-4 flex items-center justify-end gap-2 border-t border-line pt-4">
+                  {booking.status === "cancelled" ? (
+                    <p className="text-xs text-ink-faint">
+                      Cancelled on {formatDateTime(booking.cancelled_at)}
+                    </p>
+                  ) : !cancellable ? (
+                    <p className="text-xs text-ink-faint">
+                      This event has started, so the booking can no longer be cancelled.
+                    </p>
+                  ) : confirming ? (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setConfirmingId(null)}
+                        disabled={busyId === booking.id}
+                      >
+                        Keep it
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        loading={busyId === booking.id}
+                        onClick={() => handleCancel(booking)}
+                      >
+                        Confirm cancellation
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => setConfirmingId(booking.id)}
+                    >
+                      Cancel booking
+                    </Button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+      </div>
     </main>
   );
 }
