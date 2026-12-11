@@ -24,15 +24,15 @@ DEFAULT_ADMIN_PASSWORD = "Admin@12345"
 
 _SAMPLE_EVENTS = (
     {"code": "EVT-1001", "name": "Sunset Rock Night", "venue": "Kalinga Stadium, Bhubaneswar",
-     "category": "concert", "ticket_price": 750, "seats_available": 250, "days_ahead": 12, "hour": 19},
+     "category": "concert", "ticket_price": 750, "seats_available": 250, "days_ahead": 12, "hour": 13},
     {"code": "EVT-1002", "name": "DevOps Days Conference", "venue": "KIIT Convention Centre, Bhubaneswar",
-     "category": "conference", "ticket_price": 1500, "seats_available": 180, "days_ahead": 25, "hour": 10},
+     "category": "conference", "ticket_price": 1500, "seats_available": 180, "days_ahead": 25, "hour": 4},
     {"code": "EVT-1003", "name": "Odisha Cricket League Final", "venue": "Barabati Stadium, Cuttack",
-     "category": "sports", "ticket_price": 1200, "seats_available": 400, "days_ahead": 9, "hour": 18},
+     "category": "sports", "ticket_price": 1200, "seats_available": 400, "days_ahead": 9, "hour": 12},
     {"code": "EVT-1004", "name": "Rangmanch: A Hindi Play", "venue": "Rabindra Mandap, Bhubaneswar",
-     "category": "theatre", "ticket_price": 350, "seats_available": 120, "days_ahead": 4, "hour": 19},
+     "category": "theatre", "ticket_price": 350, "seats_available": 120, "days_ahead": 4, "hour": 14},
     {"code": "EVT-1005", "name": "Indie Music Evening", "venue": "Bhubaneswar Club Lawns",
-     "category": "concert", "ticket_price": 450, "seats_available": 60, "days_ahead": 17, "hour": 20},
+     "category": "concert", "ticket_price": 450, "seats_available": 60, "days_ahead": 17, "hour": 15},
 )
 
 
