@@ -54,3 +54,58 @@ def test_register_normalises_the_email_to_lowercase(client):
 
     assert response.status_code == 201
     assert response.json()["user"]["email"] == "asha@example.com"
+
+
+def test_login_returns_a_token_for_valid_credentials(client, register_user):
+    user = register_user()
+
+    response = client.post("/api/auth/login", json={"email": user["email"], "password": user["password"]})
+
+    assert response.status_code == 200
+    assert response.json()["access_token"]
+    assert response.json()["user"]["email"] == user["email"]
+
+
+def test_login_is_case_insensitive_on_the_email(client, register_user):
+    user = register_user(email="asha@example.com")
+
+    response = client.post("/api/auth/login", json={"email": "ASHA@Example.com", "password": user["password"]})
+
+    assert response.status_code == 200
+
+
+def test_login_rejects_a_wrong_password(client, register_user):
+    user = register_user()
+
+    response = client.post("/api/auth/login", json={"email": user["email"], "password": "WrongPassword1"})
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Incorrect email or password"
+
+
+def test_login_rejects_an_unknown_email(client):
+    response = client.post("/api/auth/login", json={"email": "nobody@example.com", "password": "Password123"})
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Incorrect email or password"
+
+
+def test_me_returns_the_signed_in_user(client, register_user):
+    user = register_user()
+
+    response = client.get("/api/auth/me", headers=user["headers"])
+
+    assert response.status_code == 200
+    assert response.json()["email"] == user["email"]
+
+
+def test_me_requires_a_token(client):
+    response = client.get("/api/auth/me")
+
+    assert response.status_code == 401
+
+
+def test_me_rejects_a_tampered_token(client):
+    response = client.get("/api/auth/me", headers={"Authorization": "Bearer not-a-real-token"})
+
+    assert response.status_code == 401
