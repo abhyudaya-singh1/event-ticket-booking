@@ -242,20 +242,25 @@ Phone, 390x844:
 
 ## My AI Usage
 
-**Which tools.** The code in this repository was written by an AI agent, Instinct,
-working directly in the repository. It ran the tests and the git commands itself. No
-Copilot, no in-editor autocomplete.
+**Who did what.** The code in this repository was written by an AI agent, Instinct,
+working at my direction. I set the requirements from the assessment brief, chose the
+direction for the interface, directed both redesigns, reviewed the work as it went in,
+and approved the final state. The agent made the implementation decisions inside that
+direction: the schema, the service boundaries, the tests, the components, the commit
+sequence. Where it decided badly, the correction is in the history rather than tidied
+away.
 
-**How it was used.** He asked for the assignment to be done, in his own words quoted in
+**How it was used.** I asked for the assignment to be done, in my own words quoted in
 [prompts/01-event-ticket-booking-build.md](prompts/01-event-ticket-booking-build.md).
 The stack (Python with FastAPI, React with Tailwind), the endpoints and the business
-rules came from the brief and from the instructions the agent was given, which that file
-also quotes. The agent worked in vertical slices: write the failing tests, run them to
-show red, commit, implement until green, commit. The commit history is that rhythm, a
-`test:` commit followed by a `feat:` commit, repeatedly.
+rules came from the brief and from the instructions I gave, which that file also quotes.
+The work came in vertical slices: the failing test first, run to show red, commit, then
+the implementation until green, commit. The commit history is that rhythm, a `test:`
+commit followed by a `feat:` commit, repeatedly.
 
-**The interface redesign.** The first front end was functional and generic. The second
-one was also built by the agent, at his direction, working from Emil Kowalski's public
+**The interface, twice.** The first front end was functional and generic and I sent it
+back: it looked like a default component demo rather than a booking app. For the second
+one I set the direction and the agent built it, working from Emil Kowalski's public
 design-engineering notes (his `skills` repository: emil-design-eng, apple-design,
 animate, improve-animations, ui-cheatsheet, pick-ui-library, performance-cheatsheet and
 learn-taste). What those notes changed here: a token layer instead of scattered utility
@@ -265,16 +270,17 @@ a named purpose and a strong ease-out curve; `prefers-reduced-motion` handled ra
 ignored; and a native `<dialog>` so focus trapping and Escape are the platform's job. The
 screenshots above are the result, at desktop and phone width.
 
-**The second pass: four references.** The pass after that was also the agent's, at his
-direction, and worked from four sources rather than from taste in the abstract.
+**The second pass: four references I chose.** I picked the four sources for the pass
+after that and the agent worked through them, reporting what each one changed and what it
+threw out.
 
 *tasteskill.dev* contributed the checks, not the style. Its rule set is measurable:
 equal left and right margins, no text inside 10 px of the edge on a phone, pictures on
-the page, no long blank stretch, rendered at 1440, 1024, 820, 768 and 390. I implemented
-those as `frontend/check-layout.cjs` and ran it until it was clean. Its other lesson is
-the one that changed the page most: a page needs real pictures, and the first screen
-should carry one hard fact. That is why there are six photographs and a hero that states
-the count, the cheapest price and what is next.
+the page, no long blank stretch, rendered at 1440, 1024, 820, 768 and 390. The agent
+implemented those as `frontend/check-layout.cjs` and ran it until it was clean. Its other
+lesson is the one that changed the page most: a page needs real pictures, and the first
+screen should carry one hard fact. That is why there are six photographs and a hero that
+states the count, the cheapest price and what is next.
 
 *21st.dev* was the reference for component craft: labelled inputs with a focus ring that
 is never removed, a dialog with a title and a description, an inline empty state, a
@@ -287,7 +293,7 @@ screen-reader behaviour that the platform already has.
 
 *gsap.com* contributed the choreography: one timeline for the dialog's exit, one for the
 confirmation, one for the route change. The bundle cost is 71 kB raw and 29 kB gzipped,
-which is the one place this pass spent money, and it is why the card entrances stayed
+which is the one place this pass spent weight, and it is why the card entrances stayed
 CSS.
 
 *threeui.com* was judged and rejected. Its WebGL backgrounds are impressive and mostly
@@ -295,17 +301,22 @@ paid, and a booking app that a student opens on a mid-range Android to buy a ₹
 does not need a shader running for the whole session: three.js alone is a larger
 download than this entire app's JavaScript, it costs battery on the device that can
 least afford it, and a moving background behind text is an accessibility problem the
-brief does not ask me to create. What it did contribute is the idea that the first
-screen should feel expensive. That is the hero photograph, which costs 105 kB and
-animates nothing.
+brief does not ask for. What it did contribute is the idea that the first screen should
+feel expensive. That is the hero photograph, which costs 105 kB and animates nothing.
 
-**Reflection (written by the agent, not by him).** Writing the test first kept the work
-honest: every slice had to prove itself against a red test before it counted, which
-stopped the code from wandering. The decisions that needed a person were the ones a
-model cannot settle on its own, such as what the brief means by "protected", how money
-should be stored, and whether deleting an event should cascade. The other lesson was
-scope: an AI will happily add a layer of abstraction, and the fix was usually deleting
-it. Reviewing AI-written code closely enough to defend every line in a pairing
+**Where the agent got it wrong.** Three things it had to undo or redo. The first front
+end, which I rejected and which was rebuilt. The sample events, first seeded at UTC
+times, which had to be reseeded at natural local ones. And the hero, which was tall
+enough on the first pass to push the filter panel below the fold, so it was measured and
+cut back to a fixed height.
+
+**The agent's own reflection, kept because it is part of the record.** Writing the test
+first kept the work honest: every slice had to prove itself against a red test before it
+counted, which stopped the code from wandering. The decisions that needed a person were
+the ones a model cannot settle on its own, such as what the brief means by "protected",
+how money should be stored, and whether deleting an event should cascade. The other
+lesson was scope: an AI will happily add a layer of abstraction, and the fix was usually
+deleting it. Reviewing AI-written code closely enough to defend every line in a pairing
 interview is real work, and it is the part that cannot be delegated.
 
 ## What I would do with more time
