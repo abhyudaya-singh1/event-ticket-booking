@@ -244,11 +244,10 @@ Phone, 390x844:
 
 **Who did what.** The code in this repository was written by an AI agent, Instinct,
 working at my direction. I set the requirements from the assessment brief, chose the
-direction for the interface, directed both redesigns, reviewed the work as it went in,
-and approved the final state. The agent made the implementation decisions inside that
-direction: the schema, the service boundaries, the tests, the components, the commit
-sequence. Where it decided badly, the correction is in the history rather than tidied
-away.
+direction for the interface, directed both redesigns, and reviewed the work as it went
+in. The agent made the implementation decisions inside that direction: the schema, the
+service boundaries, the tests, the components, the commit sequence. Where it decided
+badly, the correction is in the history rather than tidied away.
 
 **How it was used.** I asked for the assignment to be done, in my own words quoted in
 [prompts/01-event-ticket-booking-build.md](prompts/01-event-ticket-booking-build.md).
